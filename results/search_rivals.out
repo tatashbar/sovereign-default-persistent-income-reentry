@@ -1,0 +1,16 @@
+rho 0.2300 d 0.00490 canonical cutoffs [0.0061925 0.0203143 0.0218191]
+  40 starts, 100 iterations each: largest distance of the limit from the canonical cutoffs 4.87e-10
+  residual |Phi(x*) - x*| on a 3000-point grid: 2.45e-11
+rho 0.2300 d 0.00510 canonical cutoffs [0.0062858 0.0211625 0.022727 ]
+  40 starts, 100 iterations each: largest distance of the limit from the canonical cutoffs 5.71e-09
+  residual |Phi(x*) - x*| on a 3000-point grid: 9.69e-12
+rho 0.2400 d 0.00490 canonical cutoffs [0.005881  0.0196066 0.021019 ]
+  40 starts, 100 iterations each: largest distance of the limit from the canonical cutoffs 4.87e-09
+  residual |Phi(x*) - x*| on a 3000-point grid: 9.38e-12
+rho 0.2400 d 0.00510 canonical cutoffs [0.005967  0.0204253 0.0218936]
+  40 starts, 100 iterations each: largest distance of the limit from the canonical cutoffs 1.85e-10
+  residual |Phi(x*) - x*| on a 3000-point grid: 9.29e-12
+rho 0.2350 d 0.00500 canonical cutoffs [0.0060779 0.0203707 0.0218571]
+  40 starts, 100 iterations each: largest distance of the limit from the canonical cutoffs 3.06e-10
+  residual |Phi(x*) - x*| on a 3000-point grid: 4.88e-12
+largest distance over all points: 5.71e-09; time 1031 s

@@ -1,0 +1,17 @@
+cell 0 0 boxes 1515 survivors-in-Krawczyk-box 20  a priori m bound 1.0190
+cell 0 1 boxes 1391 survivors-in-Krawczyk-box 4  a priori m bound 1.0260
+cell 0 2 boxes 1495 survivors-in-Krawczyk-box 21  a priori m bound 1.0330
+cell 0 3 boxes 1463 survivors-in-Krawczyk-box 19  a priori m bound 1.0399
+cell 1 0 boxes 1411 survivors-in-Krawczyk-box 15  a priori m bound 1.0119
+cell 1 1 boxes 1389 survivors-in-Krawczyk-box 9  a priori m bound 1.0188
+cell 1 2 boxes 1365 survivors-in-Krawczyk-box 4  a priori m bound 1.0257
+cell 1 3 boxes 1423 survivors-in-Krawczyk-box 16  a priori m bound 1.0326
+cell 2 0 boxes 1409 survivors-in-Krawczyk-box 20  a priori m bound 1.0048
+cell 2 1 boxes 1389 survivors-in-Krawczyk-box 14  a priori m bound 1.0116
+cell 2 2 boxes 1343 survivors-in-Krawczyk-box 5  a priori m bound 1.0185
+cell 2 3 boxes 1459 survivors-in-Krawczyk-box 16  a priori m bound 1.0254
+cell 3 0 boxes 1419 survivors-in-Krawczyk-box 14  a priori m bound 0.9978
+cell 3 1 boxes 1395 survivors-in-Krawczyk-box 11  a priori m bound 1.0046
+cell 3 2 boxes 1353 survivors-in-Krawczyk-box 8  a priori m bound 1.0114
+cell 3 3 boxes 1369 survivors-in-Krawczyk-box 8  a priori m bound 1.0183
+PASS: in every cell every solution of the canonical-form equations lies in the Krawczyk box; total boxes 22588; largest a priori bound on m 1.0399; time 480 s

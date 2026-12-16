@@ -1,0 +1,980 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+% Latin Modern is used when it is installed; the paper also builds without it.
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}}{}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\emergencystretch=2em
+\allowdisplaybreaks[1]
+
+\hypersetup{pdfauthor={Tohid Atashbar},
+  pdftitle={Sovereign default with persistent income and re-entry: a verified equilibrium and welfare by initial debt}}
+
+\title{Sovereign default with persistent income and re-entry:\\ a verified equilibrium and welfare by initial debt}
+\author{Tohid Atashbar\thanks{The views expressed in this paper are those of the author and do not necessarily
+represent the views of the IMF, its Executive Board, or IMF management.}}
+\date{Version 1.0, 16 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent The known uniqueness results for the Eaton--Gersovitz model of sovereign debt with one-period bonds fix the
+value of default outside the equilibrium, or assume independent income shocks when re-entry is allowed. We study an economy
+outside both cases: three persistent income states, one-period debt, competitive risk-neutral lenders, and
+exclusion after default ending with probability $\rho$ each period. For a rectangle of re-entry probabilities
+and default losses we prove, with interval arithmetic, that an equilibrium exists in
+which the low-income state borrows only safe debt and the two higher states issue the same risky face; that
+no other equilibrium has this form; and that it is locally unique. Whether it is the only Markov equilibrium
+remains open: equilibria of other forms are not excluded, though a numerical search finds none. A larger default
+loss affects welfare differently by initial state: it raises the value of every borrower who starts with no debt, lowers the value of excluded borrowers in
+the two higher states, and lowers expected welfare when the initial state is drawn from the stationary
+distribution. For a borrower who starts with a fixed debt near the limit, welfare falls and then
+rises with the loss, with a kink where default gives way to repayment.
+\end{abstract}
+
+\noindent\textbf{Keywords:} sovereign debt; default; re-entry; persistent income; uniqueness of equilibrium;
+computer-assisted proof; interval arithmetic; welfare.
+
+\noindent\textbf{JEL codes:} F34, H63, C62, C63.
+
+\section{Introduction}
+Is the equilibrium of the standard sovereign default model unique? For the model of
+Eaton and Gersovitz~\cite{EG} with one-period bonds, Auclert and Rognlie~\cite{AR} prove that Markov perfect equilibrium is unique when default
+leads to permanent exclusion, and extend the result to re-entry after a random spell of exclusion when income is
+independent over time; Aguiar and Amador~\cite{AA} represent the equilibrium as the fixed point of a contraction,
+an argument that also extends to re-entry when income shocks are independent over time. The
+quantitative models in the tradition of Arellano~\cite{Arellano} combine re-entry with persistent income. That
+combination is covered by neither argument; a recent extension of a uniqueness result to it concerns long-term debt with
+taste shocks and equilibria that are limits of finite-horizon economies~\cite{MMRW} (Section~\ref{sec:lit}). The difficulty is a sign: with re-entry, a higher value of
+market access at zero debt also raises the value of default, because the defaulter regains access later.
+Better credit terms therefore make default more attractive, and the usual monotone argument does not apply.
+
+This paper takes one explicit economy with that combination and settles what can be settled by a complete
+computation. Income takes three values and follows a persistent, reversible Markov chain; utility is
+$u(c)=-1/c$; lenders are competitive and risk neutral; a defaulter loses a fraction of income while excluded and
+returns to the market with no debt with probability $\rho$ each period. The exclusion loss is $0.1$ percent in the
+low state and $d$ in the two higher states. On the rectangle $\rho\in[0.23,0.24]$, $d\in[0.0049,0.0051]$ we
+prove three statements (Theorem~\ref{thm:main}). First, an equilibrium exists in which the low-income state
+issues only debt that is repaid in every state, while the two higher states issue debt that is repaid unless
+income falls to the low state; we call this the canonical form. Second, no other equilibrium has the canonical
+form. Third, the equilibrium is locally unique and depends smoothly on $(\rho,d)$. The proof treats the continuum
+of debt choices and inherited debts exactly: it reduces the canonical form to five equations, encloses their
+solution by the interval Newton method of Krawczyk~\cite{Krawczyk}, and then checks a finite list of inequalities that
+make the stated policies optimal against every alternative face of debt, including saving.
+
+What the paper does not prove is as important. We have no proof that equilibria of other forms, for instance
+with a different order of the three debt limits, do not exist. The obstacle is an a priori bound: the only bound
+on debt limits that holds for every equilibrium and that we can prove, from positive consumption, is about
+$65$ times income, while the equilibrium limits are about $2$ percent of income. A numerical search over all
+orders of the debt limits, from many starting points, finds no other equilibrium (Section~\ref{sec:search}), but
+this is evidence, not proof.
+
+The second part of the paper uses the equilibrium to compare welfare across initial states
+(Theorem~\ref{thm:welfare}). A larger default loss $d$ makes repayment more credible and raises the debt limits.
+Every borrower who starts with access and no debt gains. Every borrower who starts excluded in the two higher
+states loses, because the loss is borne during exclusion. Expected welfare under the stationary distribution of
+the equilibrium falls, because in that distribution most borrowers already carry debt and a share is excluded.
+A borrower who starts with a fixed debt near the debt limit of the middle or high state defaults when $d$ is
+small and repays when $d$ is large; welfare falls with $d$ in the first region and rises in the second, with a
+minimum at the loss where the borrower is indifferent. The question ``does a harsher default penalty help the
+borrower?'' therefore has no answer without the initial state.
+
+The economy is an example. The debt limits are small, about two percent of income, because the exclusion
+losses are small and proportional; the parameters are not estimated, and the welfare comparisons are
+comparisons of stationary equilibria at different parameters, not of a reform path. Section~\ref{sec:lit}
+relates the results to earlier work and Section~\ref{sec:limits} lists the limits.
+
+\section{The economy}\label{sec:model}
+Time is discrete. A borrower (a sovereign) has income $y_i$ in state $i\in\{L,M,H\}$, with
+\[
+y=(y_L,y_M,y_H)=(1.035,\ 1.065,\ 1.08).
+\]
+Income follows a Markov chain with transition matrix
+\[
+P=\tfrac13\mathbf 1\mathbf 1^{\top}+0.945\,\frac{ss^{\top}}{42}+0.87\,\frac{tt^{\top}}{14},\qquad
+s=(-5,1,4)^{\top},\quad t=(1,-3,2)^{\top}.
+\]
+The vectors $\mathbf 1$, $s$, $t$ are orthogonal, so $P$ is symmetric with eigenvalues $1$, $0.945$ and $0.87$,
+its rows sum to one, and its stationary distribution is uniform. All entries are positive:
+\[
+P=\begin{pmatrix}0.957976&0.034405&0.007619\\0.034405&0.915119&0.050476\\0.007619&0.050476&0.941905\end{pmatrix}
+\]
+(rounded). The chain is reversible and persistent; since $y-\bar y\mathbf 1=0.005\,s$, the first-order
+autocorrelation of income is $0.945$. Flow utility is $u(c)=-1/c$ for $c>0$ and $-\infty$ otherwise; the
+discount factor is $\beta=0.953$ and the gross risk-free rate is $R=1.017$, so $\beta R<1$.
+
+\paragraph{Debt and default.} The borrower enters a period with a face value $b$ of one-period debt due now
+(a negative $b$ is a claim on lenders). With access to the market, the borrower either repays $b$ and issues a
+new face $a\in\mathbb R$ at price $q_i(a)$, consuming
+\[
+c=y_i-b+q_i(a)\,a,
+\]
+or defaults. A defaulter is excluded: in the period of default and in every later period of exclusion its flow
+utility is $U_i=u\big(y_i(1-\delta_i)\big)=-1/[y_i(1-\delta_i)]$, and at the start of each later period it
+regains access with no debt with probability $\rho$, independently of income. The losses are fixed before
+the equilibrium is computed:
+\[
+\delta_L=0.001,\qquad \delta_M=\delta_H=d .
+\]
+Lenders are competitive, risk neutral and discount at $R$; there is no recovery after default.
+
+\paragraph{Values.} Let $V_i(b)$ be the value with access and inherited face $b$, and $D_i$ the value of a
+borrower who is excluded in the current period. Then
+\begin{align}
+D_i&=U_i+\beta\sum_jP_{ij}\big[(1-\rho)D_j+\rho V_j(0)\big],\label{eq:D}\\
+V_i(b)&=\max\{D_i,\ \mathcal R_i(b)\},\qquad
+\mathcal R_i(b)=\sup_{a}\Big\{u\big(y_i-b+q_i(a)a\big)+\beta\sum_jP_{ij}V_j(a)\Big\}.\label{eq:V}
+\end{align}
+We call $\mathcal R_i(b)$ the repayment value.
+
+\begin{definition}[Equilibrium]\label{def:eq}
+A (stationary Markov) equilibrium consists of values $V,D$, a repayment rule $\pi_i(b)\in[0,1]$, an issue rule
+and prices $q$ such that: (i) \eqref{eq:D}--\eqref{eq:V} hold; (ii) the borrower repays when
+$\mathcal R_i(b)>D_i$, defaults when $\mathcal R_i(b)<D_i$, and $\pi_i(b)$ is the probability of repayment;
+when repaying, the issue rule attains the supremum in \eqref{eq:V}; (iii) prices are actuarially fair:
+$q_i(a)=R^{-1}\sum_jP_{ij}\pi_j(a)$ for $a>0$ and $q_i(a)=1/R$ for $a\le0$.
+\end{definition}
+
+The state of the borrower is its income and its debt; strategies that depend on other parts of history are not
+considered. A tie between repayment and default is broken in favour of repayment unless stated otherwise
+(Remark~\ref{rem:ties} discusses other conventions).
+
+\section{Equilibrium structure}\label{sec:structure}
+\subsection{Properties of every equilibrium}
+Write $k_i=u'(y_i)=1/y_i^2$. The first three lemmas hold for every equilibrium; their proofs are in
+Appendix~\ref{app:lemmas}.
+
+\begin{lemma}[Debt limits]\label{lem:cutoff}
+In every equilibrium the repayment value $\mathcal R_i$ is continuous and strictly decreasing where it is
+finite, and $\mathcal R_i(0)>D_i$. Hence for each state there is a debt limit $x_i\in(0,\infty)$ such that the
+borrower repays when $b<x_i$ and defaults when $b>x_i$. Moreover $\max_j x_j\le y_H/(1-1/R)$. Prices satisfy
+$q_i(a)=R^{-1}\sum_jP_{ij}\mathbf 1\{a<x_j\}$ for every $a>0$ that is not a debt limit.
+\end{lemma}
+
+\begin{lemma}[No saving]\label{lem:nosave}
+If $k_i/R>\beta\sum_jP_{ij}k_j$ for every $i$, then in every equilibrium a borrower with access and
+$b\ge0$ strictly prefers issuing $a=0$ to every $a<0$.
+\end{lemma}
+In our economy $k_i/R-\beta\sum_jP_{ij}k_j$ equals $0.0305$, $0.0262$ and $0.0242$ for $i=L,M,H$ (exact
+rational computation), so Lemma~\ref{lem:nosave} applies. Saving is therefore an outcome, not a constraint
+imposed on the borrower.
+
+\begin{lemma}[Receipts increase with debt]\label{lem:receipts}
+In every equilibrium, if $r$ and $r'$ are the receipts $q_i(a)a$ of optimal issues at inherited faces $b<b'$
+in the same state, then $r\le r'$.
+\end{lemma}
+
+By Lemma~\ref{lem:cutoff}, an equilibrium is pinned down by the three debt limits: they determine prices up to
+the value at the limits themselves, and prices determine the borrower's problem. The new faces split into
+tiers: faces repaid in every state, faces repaid in two states, and so on. Within a tier the price is constant
+and the borrower trades off more receipts against a lower continuation value.
+
+\subsection{The canonical form}
+\begin{definition}[Canonical form]\label{def:canon}
+An equilibrium has the canonical form if (C1) $0<x_L<x_M<x_H$; (C2) in state $L$ the borrower, when repaying,
+issues $x_L$; (C3) in states $M$ and $H$ the borrower, when repaying with inherited face $b\ge x_L$, issues
+$x_M$, and with inherited face $0$ issues a face in $(x_L,x_M]$.
+\end{definition}
+We write $l=x_L$, $m=x_M$, $h=x_H$ and $w_M,w_H$ for the faces issued at zero debt in $M$ and $H$. In the
+canonical form, face $l$ is safe (repaid in every state, price $1/R$) and faces in $(l,m]$ are repaid in $M$ and
+$H$ but not in $L$, at price
+\[
+q_i=\frac{1-P_{iL}}{R},\qquad i=M,H .
+\]
+Faces in $(m,h]$ are repaid only in $H$; they are offered but not issued. Let
+\[
+c_L=y_L+\frac lR,\qquad c_M=y_M+q_Mm,\qquad c_H=y_H+q_Hm
+\]
+be income plus the receipts of the issue made at inherited face $b\ge l$ (for $L$, at every $b\le l$).
+
+Define the \emph{access premium} $K_i(b)=V_i(b)-D_i\ge0$. Since the borrower at $b\ge l$ in state $j\in\{M,H\}$
+issues $m$ whatever $b$ is, $\mathcal R_j(b)=-1/(c_j-b)+\text{constant}$ there, and $K_j(x_j)=0$ gives
+\begin{equation}\label{eq:K}
+K_j(b)=\frac1{c_j-x_j}-\frac1{c_j-b},\qquad l\le b\le x_j,\ j\in\{M,H\};\qquad
+K_L(b)=\frac1{c_L-l}-\frac1{c_L-b},\qquad 0\le b\le l .
+\end{equation}
+At zero debt the high states issue $w_i$; comparing the repayment value at $0$ with that at $x_i$ gives
+\begin{equation}\label{eq:K0}
+K_i(0)=\frac1{c_i-x_i}-\frac1{y_i+q_iw_i}+\beta\sum_{j\in\{M,H\}}P_{ij}\frac{m-w_i}{(c_j-w_i)(c_j-m)},\qquad i=M,H,
+\end{equation}
+and $K_L(0)=1/(c_L-l)-1/c_L$. Equation \eqref{eq:D} becomes, in terms of $K$,
+\begin{equation}\label{eq:Dsol}
+D=(I-\beta P)^{-1}\big[U+\beta\rho\,P K(0)\big],\qquad V(0)=D+K(0).
+\end{equation}
+
+\begin{proposition}[Equations of the canonical form]\label{prop:system}
+In an equilibrium of canonical form, $(l,m,h,w_M,w_H)$ solves the five equations
+\begin{align}
+-\frac1{c_L-l}-U_L+\beta\Big[P_{LM}K_M(l)+P_{LH}K_H(l)\Big]-\beta\rho\sum_jP_{Lj}K_j(0)&=0,\label{eq:EL}\\
+-\frac1{c_M-m}-U_M+\beta P_{MH}K_H(m)-\beta\rho\sum_jP_{Mj}K_j(0)&=0,\label{eq:EM}\\
+-\frac1{c_H-h}-U_H+\beta P_{HH}K_H(m)-\beta\rho\sum_jP_{Hj}K_j(0)&=0,\label{eq:EH}\\
+\frac{q_i}{(y_i+q_iw_i)^2}-\beta\sum_{j\in\{M,H\}}\frac{P_{ij}}{(c_j-w_i)^2}&=0\quad\text{if }w_i<m,\qquad i=M,H,\label{eq:FOC}
+\end{align}
+with $K$ given by \eqref{eq:K}--\eqref{eq:K0}; if $w_i=m$, the left side of \eqref{eq:FOC} is
+nonnegative instead.
+\end{proposition}
+Equations \eqref{eq:EL}--\eqref{eq:EH} state that the borrower is indifferent between repayment and default at
+its debt limit, written as $\mathcal R_i(x_i)-D_i=0$; \eqref{eq:FOC} is the first-order condition for the issue
+at zero debt. The proof is in Appendix~\ref{app:system}.
+
+\begin{remark}[Ties]\label{rem:ties}
+At the issued faces $l$ and $m$, the price must count the state that is indifferent as repaying: if lenders
+treated it as defaulting, the price would drop at the face the borrower wants to issue, and the borrower's
+problem would have no maximum (its objective increases up to the face). At the face $h$, which is offered but
+never issued, a different convention changes only the price of that unissued face and the action of a borrower
+who starts exactly at $h$; it changes no value and no outcome of the stationary equilibrium.
+\end{remark}
+
+\subsection{Debt dynamics in the canonical form}
+The canonical form describes a simple cycle. A borrower who regains access starts with no debt. In $L$ it
+borrows the safe amount $l$ and keeps rolling it over as long as income stays low. In $M$ or $H$ it borrows the
+risky face $w_i$, below $m$ because the borrower weighs the higher receipts against the higher face it must
+repay or default on next period; from then on, in $M$ or $H$, it issues $m$ whatever debt it inherited, as long
+as that debt is at most its limit. When income falls from $M$ or $H$ to $L$, the borrower inherits a face above
+$l$ and defaults; it is excluded until it regains access, with no debt, after a spell of exclusion whose length
+is geometric with mean $1/\rho$ periods. A borrower in $L$ who rises to $M$ or $H$ inherits the safe face $l$,
+which it repays, and issues $m$.
+
+Default therefore happens only on transitions into the low state, and only by borrowers who carry risky debt.
+Lenders anticipate this and price risky debt by the probability of moving to $L$; the borrower in $M$ pays a
+larger spread than the borrower in $H$, because $P_{ML}>P_{HL}$. The debt limit $h$ of state $H$ exceeds $m$, so
+a borrower in $H$ could issue a face in $(m,h]$, which only $H$ repays; it does not, because the price falls by
+the factor $P_{HH}/(1-P_{HL})$ and the higher face would not be worth the lower price (condition (V8) of
+Appendix~\ref{app:proof}).
+
+\section{Existence and uniqueness on a rectangle}\label{sec:main}
+Let $\mathcal B=[0.23,0.24]\times[0.0049,0.0051]$ be the set of $(\rho,d)$.
+
+\begin{theorem}[Computer-assisted]\label{thm:main}
+For every $(\rho,d)\in\mathcal B$:
+\begin{enumerate}
+\item[(i)] there is an equilibrium of canonical form;
+\item[(ii)] it is the only equilibrium of canonical form;
+\item[(iii)] its vector $X=(l,m,h,w_M,w_H)$ is the only solution of the equations of
+Proposition~\ref{prop:system} within distance $3\times10^{-4}$ (in each coordinate) of the computed solution,
+and $X$ is a continuously differentiable function of $(\rho,d)$.
+\end{enumerate}
+In this equilibrium $0.00588<l<0.00629$, $0.0196<m<0.0212$, $0.0210<h<0.0228$, $w_M<m$ and $w_H<m$ (both
+issues at zero debt are interior), on the equilibrium path defaults occur only in state $L$, by borrowers with
+debt above $l$, and
+the debt limits increase with $d$ and decrease with $\rho$ (Table~\ref{tab:deriv}).
+\end{theorem}
+
+The proof is computer-assisted. Appendix~\ref{app:proof} states it in full; here is the outline.
+
+\emph{Step 1: the five equations.} The rectangle is cut into $16\times16$ cells. In each cell, interval
+arithmetic with outward rounding (mpmath~\cite{mpmath}, 113-bit precision) evaluates the equations of
+Proposition~\ref{prop:system} on a box $T$ of half-width $3\times10^{-4}$ around a computed solution, with
+$(\rho,d)$ ranging over the whole cell. The Krawczyk test~\cite{Krawczyk,Neumaier} succeeds in every cell: for
+every $(\rho,d)$ in the cell the equations have exactly one solution in $T$, and the test returns a smaller box
+that contains it. This gives (iii) and the enclosures used below.
+
+\emph{Step 2: the policies are optimal.} Fix a cell and the solution in it. Define $V$ and $D$ from the
+canonical policies, as in \eqref{eq:K}--\eqref{eq:Dsol}. Proposition~\ref{prop:verify} in
+Appendix~\ref{app:proof} lists nine conditions which together imply that no borrower, at any inherited face
+and in any state, gains by issuing any other face, by saving, or by changing its default decision. The
+inequalities are checked on the enclosures; the smallest margin is $5.4\times10^{-5}$ (Table~\ref{tab:margins}).
+Then $V$ satisfies the Bellman equation \eqref{eq:V}, the policies attain its maximum, and by a standard
+verification argument (Appendix~\ref{app:proof}) $V$ is the value of the borrower's problem; the canonical
+policies with the prices they imply form an equilibrium. This gives (i).
+
+\emph{Step 3: no other solution of canonical form.} Lemma~\ref{lem:apriori} in Appendix~\ref{app:proof} shows
+that in every equilibrium of canonical form $h\le y_H+q_Hm-(1-\theta)/\kappa$, with
+$\theta=\beta(1-\rho)P_{HH}$ and $\kappa=-U_H-\theta/y_H$; together with $m<h$ this bounds $m$ by about $1.04$.
+An interval branch-and-bound search over all $(l,m,h)$ with $0<l<m<h$ in this bounded region, for each of
+$4\times4$ cells of $\mathcal B$, discards every box on which one of the three equations
+\eqref{eq:EL}--\eqref{eq:EH} cannot vanish, with the issues at zero debt $w_i=\min\{r_i(m),m\}$ enclosed from the
+first-order condition. Every box that remains lies in a box on which the Krawczyk test of Step~1, run for the whole cell, succeeds, so the solution there is unique. This
+gives (ii).
+
+\begin{table}[t]
+\centering
+\caption{Equilibrium at nine points of the rectangle (floating-point values, rounded).}\label{tab:eq}
+\small
+\begin{tabular}{ccccccccc}
+\toprule
+$\rho$ & $d$ & $l$ & $m$ & $h$ & $w_M$ & $w_H$ & new defaults & excluded\\
+\midrule
+0.230 & 0.0049 & 0.00619 & 0.02031 & 0.02182 & 0.01892 & 0.01825 & 0.01382 & 0.0463\\
+0.230 & 0.0050 & 0.00624 & 0.02074 & 0.02227 & 0.01913 & 0.01846 & 0.01382 & 0.0463\\
+0.230 & 0.0051 & 0.00629 & 0.02116 & 0.02273 & 0.01934 & 0.01867 & 0.01382 & 0.0463\\
+0.235 & 0.0049 & 0.00603 & 0.01995 & 0.02141 & 0.01875 & 0.01807 & 0.01383 & 0.0450\\
+0.235 & 0.0050 & 0.00608 & 0.02037 & 0.02186 & 0.01895 & 0.01828 & 0.01383 & 0.0450\\
+0.235 & 0.0051 & 0.00612 & 0.02079 & 0.02230 & 0.01916 & 0.01848 & 0.01383 & 0.0450\\
+0.240 & 0.0049 & 0.00588 & 0.01961 & 0.02102 & 0.01858 & 0.01790 & 0.01384 & 0.0438\\
+0.240 & 0.0050 & 0.00592 & 0.02002 & 0.02146 & 0.01878 & 0.01810 & 0.01384 & 0.0438\\
+0.240 & 0.0051 & 0.00597 & 0.02043 & 0.02189 & 0.01898 & 0.01830 & 0.01384 & 0.0438\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{0.92\textwidth}{\footnotesize ``New defaults'' is the stationary share of all borrowers who default in a
+given period; ``excluded'' is the stationary share of borrowers excluded at the start of a period.
+Both depend on $\rho$ only (Section~\ref{sec:stationary}).}
+\end{table}
+
+\begin{remark}[What is not proved]\label{rem:notproved}
+Theorem~\ref{thm:main} does not exclude equilibria that are not of canonical form: with another order of the
+debt limits, with the low state issuing risky debt, or with the high states issuing in another tier. Excluding
+them would require bounds on the debt limits of an arbitrary equilibrium that are sharp enough to separate the
+limits of $M$ and $H$, which differ by about $0.0015$. Lemma~\ref{lem:cutoff} gives only
+$\max_jx_j\le y_H/(1-1/R)\approx64.6$. Natural recursive bounds on the access premium use the marginal utility of
+the borrower at the debt it inherits, and this is bounded only by $1/(y_j-x_j)^2$, which is useless when $x_j$ may
+be large. We leave the question open.
+\end{remark}
+
+\subsection{A numerical search for other equilibria}\label{sec:search}
+For given limits $x=(x_L,x_M,x_H)$, in any order, the borrower's problem with the prices of
+Lemma~\ref{lem:cutoff} can be solved on a fine grid of faces that contains the limits (policy iteration), and
+the new limits $\Phi(x)$ read off; an equilibrium is a fixed point of $\Phi$. At the four corners and the centre
+of $\mathcal B$, we iterated $\Phi$ one hundred times from each of forty starting points drawn uniformly from
+$[0,0.06]^3$, which covers every order of the three limits. Every sequence converged to the canonical
+equilibrium: the largest distance of a final point from the canonical limits is $5.7\times10^{-9}$. As a separate
+floating-point check of Theorem~\ref{thm:main}, at the canonical limits $\Phi$ computed on a grid of $3{,}000$
+faces returns the same limits up to $2.5\times10^{-11}$, so the dynamic-programming solution and the five
+equations agree. The search is consistent with uniqueness but proves nothing: the computation is in floating
+point on a grid, it covers five parameter points, and a fixed point that repels the iteration would not be
+found.
+
+\section{The stationary distribution}\label{sec:stationary}
+In the canonical equilibrium, the debt a borrower with access carries takes five values: $0$ (after re-entry),
+$l$, $w_M$, $w_H$ and $m$. With the excluded status this gives $18$ categories (income times status). The
+transition between categories follows from the policies: in $L$ a borrower with debt $0$ or $l$ issues $l$ and
+with debt $w_M$, $w_H$ or $m$ defaults; in $M$ and $H$ a borrower with debt $0$ issues $w_M$ or $w_H$, and with
+any other debt issues $m$; an excluded borrower or a new defaulter regains access next period with probability
+$\rho$. The transition matrix depends on $\rho$ and $P$ only, so the stationary distribution $\mu$ over categories
+does not depend on $d$; the debt attached to each category does. All new defaults occur in state $L$, by
+borrowers who issued risky debt in $M$ or $H$ and then fell to $L$.
+
+At $\rho=0.235$ about $1.38$ percent of all borrowers default each period and $4.5$ percent of borrowers
+are excluded at the start of a period. Most borrowers in $M$ and $H$ carry the risky face $m$ ($31.6$ and $32.8$
+percent of all borrowers), and most borrowers in $L$ carry the safe face $l$ ($26.9$ percent). Mean inherited
+debt is about $1.5$ percent of income. The risky face is priced at $q_i=(1-P_{iL})/R$, so its promised yield
+exceeds the risk-free rate by $RP_{iL}/(1-P_{iL})$: $3.62$ percentage points per period in $M$ and $0.78$ in $H$.
+Lenders break even on each loan.
+
+\section{Welfare by initial state}\label{sec:welfare}
+We compare stationary equilibria at different default losses $d$, holding $\rho$ and the other primitives fixed.
+Lifetime utility is that of the borrower; lenders earn zero expected profit in every equilibrium.
+
+\begin{theorem}[Computer-assisted]\label{thm:welfare}
+Along the equilibrium of Theorem~\ref{thm:main}, for every $(\rho,d)\in\mathcal B$:
+\begin{enumerate}
+\item[(a)] \emph{Debt limits.} $\partial x_i/\partial d>0$ and $\partial x_i/\partial\rho<0$ for $i=L,M,H$.
+\item[(b)] \emph{Zero debt.} $\partial V_i(0)/\partial d>0$ for $i=L,M,H$.
+\item[(c)] \emph{Exclusion.} $\partial D_L/\partial d>0$, while $\partial D_M/\partial d<0$ and
+$\partial D_H/\partial d<0$.
+\item[(d)] \emph{Stationary draw.} $\partial W/\partial d<0$, where $W=\sum_s\mu(s)\,\mathrm{val}(s)$ is expected
+lifetime utility when the initial category $s$ is drawn from the stationary distribution $\mu$ and
+$\mathrm{val}(s)$ is $D_i$ for excluded borrowers and $V_i(b)$ for borrowers with access and debt $b$.
+\item[(e)] \emph{Fixed inherited debt.} Let $i\in\{M,H\}$, fix $\rho$, and let $b$ satisfy
+$x_i(0.0049,\rho)<b<x_i(0.0051,\rho)$. Let $d^*$ be the unique loss with $x_i(d^*,\rho)=b$. Then
+$d\mapsto V_i(b;d,\rho)$ is strictly decreasing on $[0.0049,d^*]$ and strictly increasing on $[d^*,0.0051]$:
+the borrower defaults for $d<d^*$ and repays for $d>d^*$. The threshold $d^*(b,\rho)$ increases with $b$ and with
+$\rho$, with $\partial d^*/\partial b=1/(\partial x_i/\partial d)$ and
+$\partial d^*/\partial\rho=-(\partial x_i/\partial\rho)/(\partial x_i/\partial d)$.
+\item[(f)] \emph{Faster re-entry.} $\partial V_i(0)/\partial\rho<0$ for $i=L,M,H$;
+$\partial D_M/\partial\rho>0$ and $\partial D_H/\partial\rho>0$; and for $i\in\{M,H\}$ and every fixed face
+$b\in[l,x_i]$, the repayment value $D_i+K_i(b)$ decreases with $\rho$.
+\end{enumerate}
+\end{theorem}
+
+The derivative enclosures are in Table~\ref{tab:deriv}. They are obtained by differentiating the five equations
+and \eqref{eq:Dsol} (Appendix~\ref{app:welfare}); the stationary distribution is enclosed by a separate interval
+computation.
+
+\begin{table}[t]
+\centering
+\caption{Enclosures of derivatives over the whole rectangle $\mathcal B$ (outward rounded).}\label{tab:deriv}
+\small
+\begin{tabular}{lrrlrr}
+\toprule
+ & \multicolumn{2}{c}{$\partial/\partial d$} & & \multicolumn{2}{c}{$\partial/\partial\rho$}\\
+\midrule
+$x_L=l$ & $0.4288$ & $0.4678$ & & $-0.0335$ & $-0.0296$\\
+$x_M=m$ & $4.087$ & $4.248$ & & $-0.0770$ & $-0.0677$\\
+$x_H=h$ & $4.356$ & $4.559$ & & $-0.0874$ & $-0.0763$\\
+$w_M$ & $2.007$ & $2.089$ & & $-0.0379$ & $-0.0332$\\
+$w_H$ & $2.030$ & $2.112$ & & $-0.0383$ & $-0.0336$\\
+$V_L(0)$ & $0.803$ & $1.014$ & & $-0.0310$ & $-0.0130$\\
+$V_M(0)$ & $1.365$ & $1.795$ & & $-0.0405$ & $-0.0046$\\
+$V_H(0)$ & $1.467$ & $1.980$ & & $-0.0469$ & $-0.0069$\\
+$D_L$ & $0.405$ & $0.582$ & & $-0.0006$ & $0.0159$\\
+$D_M$ & $-2.183$ & $-1.794$ & & $0.0244$ & $0.0566$\\
+$D_H$ & $-2.222$ & $-1.773$ & & $0.0248$ & $0.0606$\\
+$D_M+K_M(b)$, $l\le b\le m$ & $1.403$ & $1.911$ & & $-0.0420$ & $-0.0058$\\
+$D_H+K_H(b)$, $l\le b\le h$ & $1.501$ & $2.099$ & & $-0.0484$ & $-0.0080$\\
+$W$ (stationary draw) & $-1.210$ & $-0.850$ & & & \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{0.92\textwidth}{\footnotesize Each pair is a lower and an upper bound valid at every point of
+$\mathcal B$; the two last value rows are the derivative of the repayment value at a fixed inherited face $b$.}
+\end{table}
+
+\paragraph{Why the signs differ.} A larger $d$ lowers the flow utility of exclusion in $M$ and $H$. Holding
+prices fixed, this lowers $D$ and so raises the access premium $K=V-D$; the borrower can then commit to repay
+larger debts and all three debt limits rise (part (a)). A borrower with access and no debt only gains from the
+higher limits: it can borrow more against its impatience ($\beta R<1$), and the larger loss would matter only if it
+defaulted later, which it does in state $L$ alone, where the loss is unchanged. Hence (b). In $L$ the value of
+exclusion rises too, because an excluded borrower in $L$ re-enters a better market and its own loss is fixed;
+in $M$ and $H$ the direct loss dominates. Hence (c).
+
+Part (d) aggregates these effects with the stationary weights. These weights do not move with $d$, but the
+values of the categories do. About $4.5$ percent of the weight is on excluded borrowers, about $65$ percent on
+borrowers in $M$ and $H$ who carry the face $m$, and $27$ percent on borrowers in $L$ with the face $l$. The
+borrowers who carry $m$ decide the sign. A borrower in $M$ with debt $m=x_M$ is at its own debt limit, so its
+value equals the exclusion value $D_M$, which falls with $d$; a borrower in $H$ with debt $m$ is close to its limit
+$h$ and its value is close to $D_H$. When $d$ rises, the face these borrowers inherit rises with the limit, and
+they are no better off than before at the margin. In a floating-point decomposition at $\rho=0.235$,
+$d=0.005$, the borrowers in $M$ and $H$ with debt contribute about $-1.18$ to $\partial W/\partial d$, the
+borrowers in $L$ with debt about $+0.14$, the re-entrants with zero debt about $+0.014$ and the excluded about
+$+0.006$ (most excluded borrowers are in state $L$, whose loss does not change). This is a statement about a
+stationary population, not about the path that follows a change in $d$.
+
+Part (e) concerns a borrower who starts with a given debt $b$ near the limit of $M$ or $H$. When $d$ is small,
+$b$ exceeds the debt limit; the borrower defaults and its welfare is $D_i$, which falls with $d$. When $d$ is
+large, $b$ is below the limit; the borrower repays, issues $m$ and has welfare $D_i+K_i(b)$, which rises with $d$
+because the limit $m$ on new debt rises. At $d^*$ the two options give the same utility; welfare is continuous
+with a kink and a strict minimum there. A larger inherited debt requires a larger loss to induce repayment
+($\partial d^*/\partial b>0$), and so does a higher re-entry probability ($\partial d^*/\partial\rho>0$), because
+it makes default less costly.
+
+\paragraph{Faster re-entry.} Part (f) is the mirror image of (a)--(c) for the re-entry probability. A higher
+$\rho$ shortens exclusion, which raises the value of default in $M$ and $H$; the debt limits fall, and every
+borrower with access, at zero debt or at a given debt that it repays, is worse off. The effect on $D_L$ is not
+signed on the whole rectangle: its enclosure in Table~\ref{tab:deriv} contains zero. For a borrower in good
+standing, the value $V_i(0)$ already includes what it gains from shorter exclusion should it default later; the
+sign in (f) says that this gain is smaller than the loss from the lower debt limits.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=5.5cm,y=0.22cm]
+\draw[->] (0,0) -- (2.1,0) node[right] {\small $10^4d$};
+\draw[->] (0,-22) -- (0,2) node[above] {\small $10^5\,[V_H(b;d)-V_H(b;0.0049)]$};
+\foreach \t/\l in {0/49,0.5/49.5,1/50,1.5/50.5,2/51} \draw (\t,-22) -- (\t,-21.5) node[below=3pt] {\small \l};
+\draw (0,-22) -- (2,-22);
+\foreach \v in {0,-5,-10,-15,-20} \draw (0,\v) -- (-0.02,\v) node[left] {\small \v};
+\draw[thick] plot coordinates {(0.000,0.0000) (0.100,-1.9541) (0.200,-3.9083) (0.300,-5.8627) (0.400,-7.8171) (0.500,-9.7717) (0.600,-11.7264) (0.700,-13.6813) (0.800,-15.6362) (0.900,-17.5913) (1.000,-19.5465) (1.010,-19.7500) (1.100,-18.1091) (1.200,-16.2950) (1.300,-14.4811) (1.400,-12.6674) (1.500,-10.8539) (1.600,-9.0406) (1.700,-7.2276) (1.800,-5.4147) (1.900,-3.6020) (2.000,-1.7895)};
+\draw[dashed] (1.01,-22) -- (1.01,-19.75);
+\node[right] at (1.03,-20.6) {\small $d^*$};
+\node[align=center] at (0.3,-14) {\small default};
+\node[align=center] at (1.7,-14) {\small repay};
+\end{tikzpicture}
+\caption{Welfare of a borrower in state $H$ with inherited face $b=0.0215$ at $\rho=0.2395$, as a function of
+the loss $d$ (floating-point values). Below $d^*\approx0.005001$ the borrower defaults, and its welfare is the
+exclusion value $D_H$; above $d^*$ it repays.}\label{fig:vshape}
+\end{figure}
+
+\paragraph{An example.} In state $H$ with inherited face $b=0.0215$ and $\rho=0.2395$, the indifference loss is
+$d^*\approx0.005001$. Welfare is $-19.909168$ at $d=0.0049$, $-19.909365$ at $d^*$ and $-19.909185$ at
+$d=0.0051$ (floating-point values); Figure~\ref{fig:vshape} shows the whole curve. The differences are small because the
+economy's debt is small; the sign pattern is what Theorem~\ref{thm:welfare}(e) proves.
+
+\paragraph{The three answers together.} Whether a harsher penalty for default helps the borrower depends on
+where the borrower starts: it helps a borrower with no debt, hurts an excluded one in the higher states, hurts
+on average over the stationary population, and for a borrower with a given debt it hurts or helps depending on
+whether that debt is above or below the new limit. Comparisons that use only the stationary distribution, or
+only zero initial debt, answer different questions; neither answers the question for a given legacy debt.
+
+\section{Why re-entry with persistent income is the hard case}\label{sec:hard}
+This section explains, without formal claims beyond those already proved, why the economy is outside the
+reach of the known uniqueness arguments and where our own attempt at a global argument stops.
+
+\paragraph{The value of default is an equilibrium object.} With permanent exclusion, the value of default
+$D_i$ is the value of consuming $y_i(1-\delta_i)$ forever and does not depend on the equilibrium. The access
+premium $K=V-D$ is then pinned down by the borrower's problem against a fixed outside option, and a higher
+continuation value at every debt level raises the premium and the debt limits. With re-entry, \eqref{eq:Dsol}
+shows that $D$ depends on the access premium at zero debt in every state:
+\[
+D=(I-\beta P)^{-1}\big[U+\beta\rho PK(0)\big].
+\]
+A more favourable price schedule raises $K(0)$ and therefore $D$, which lowers the access premium at positive
+debt. The two effects have opposite signs, and the map from candidate price schedules to new price schedules
+need not be monotone.
+
+\paragraph{Independent shocks reduce the feedback to a scalar.} When income is independent over time, the
+expected value of re-entry $\sum_jP_{ij}V_j(0)$ is the same in every state, and the feedback from $K(0)$ to $D$
+operates through one number. With persistent income, the feedback is through a vector, and its weight depends
+on the current state: in our economy a defaulter in $L$ re-enters in $L$ with probability about $0.96$
+if it regains access in the next period, while for a defaulter in $H$ that probability is about $0.94$ for
+state $H$. This is
+the case that the results of Auclert and Rognlie~\cite{AR} and of Aguiar and Amador~\cite{AA} leave open.
+
+\paragraph{Where a global argument stops.} An equilibrium of any form is determined by its three debt limits
+(Lemma~\ref{lem:cutoff}), and the borrower's problem for given limits can be solved; so the limits of an
+equilibrium are a fixed point of a map $\Phi$ from $\mathbb R^3_+$ to itself. A global uniqueness proof needs
+(a) a compact set that contains the limits of every equilibrium and (b) a proof that $\Phi$ has only one fixed
+point in it. The only set of type (a) that we can prove is $[0,64.6]^3$ (Lemma~\ref{lem:cutoff}). Shrinking it
+requires bounds on the access premium of an arbitrary equilibrium. Natural bounds compare $K_j$ with a slope
+given by the marginal utility of the borrower, but at an unknown debt limit $x_j$ the marginal utility of a
+borrower who repays is bounded only by $1/(y_j-x_j)^2$, which is not useful when $x_j$ may be of order one. At the
+equilibrium we compute, sharper slope bounds do hold, but proving them for every candidate equilibrium is
+what is missing. Within the canonical form, Lemma~\ref{lem:apriori} gives the bound needed for (a), and the
+branch-and-bound search does (b).
+
+\section{Relation to earlier work}\label{sec:lit}
+Eaton and Gersovitz~\cite{EG} introduced the model of one-period sovereign debt without commitment and with competitive lenders.
+Arellano~\cite{Arellano} gave its quantitative form with persistent income, output costs of default and stochastic
+re-entry; such models are solved numerically, and uniqueness of their equilibrium is not established.
+Auclert and Rognlie~\cite{AR} proved that the Markov perfect equilibrium of the Eaton--Gersovitz model is unique; their setting has
+Markov income and permanent exclusion after default, and they extended it to stochastic re-entry when income is
+independent over time. Aguiar and Amador~\cite{AA} represented the equilibrium of the
+one-period-bond model as the fixed point of a contraction, which gives existence and uniqueness, and extended
+the argument to re-entry after default when income shocks are independent over time. Bloise and
+Vailakis~\cite{BV} prove uniqueness with one-period securities and a general income process, when interest
+rates exceed growth in the long run or when the punishment for default is severe enough, and construct
+multiple equilibria when interest rates fluctuate around growth; there the value after default is given from outside the equilibrium.
+Mateos-Planas, McCrary, R\'ios-Rull and Wicht~\cite{MMRW} characterize equilibrium with long-term debt by a
+generalized Euler equation in a model with taste shocks of sufficiently large scale. They prove existence, and uniqueness among the equilibria
+that are limits of finite-horizon economies, for independent income and permanent exclusion, and note that the
+proofs extend to persistent income and re-entry; they do not claim uniqueness among all Markov equilibria. The economy of
+this paper has one-period debt, no taste shocks, persistent income and re-entry, with a value of default that is
+part of the equilibrium, so none of these results applies to it directly. We do not prove uniqueness in the full class
+of Markov equilibria; we prove it within the canonical form and locally, for one economy, with a computer-assisted
+argument.
+
+Multiplicity in sovereign debt models has been shown in other directions. Lorenzoni and \mbox{Werning}~\cite{LW} study self-fulfilling debt
+crises in which fear of default raises interest rates and speeds up debt accumulation, a mechanism that needs
+long-term debt. Passadore and Xandri~\cite{PX} characterize the outcomes of all subgame perfect equilibria of a dynamic sovereign
+debt game, beyond Markov equilibria, and compute bounds on crisis probabilities and prices across them.
+Chatterjee and Eyigungor~\cite{CE} add long-term debt and a continuous independent component of income to the model, which they use to
+establish existence of equilibrium and to compute it reliably. Our result is narrower than these: it concerns
+one-period debt and Markov equilibria. What it adds is a proof, for an economy with persistent income and
+re-entry, that the equilibrium found by computation is an equilibrium, that it is the only one of its form and
+that it is locally unique, together with comparative statics whose signs are proved, not only computed.
+
+The method, interval enclosure of the solution of finitely many equations followed by a finite list of
+inequalities that verify optimality against a continuum of choices, is standard in computer-assisted proofs~\cite{Neumaier}. The reduction to finitely many equations rests on the special form of the policies and on
+$u(c)=-1/c$, which gives closed forms for the access premium.
+
+\section{Limits}\label{sec:limits}
+\begin{itemize}
+\item \emph{One economy, one rectangle.} All results hold for the stated income process, preferences, interest
+rate and losses, and for $(\rho,d)\in\mathcal B$. Nothing is claimed for other economies, nor for a general class
+of reversible or persistent income processes.
+\item \emph{Uniqueness is partial.} The equilibrium is unique among equilibria of canonical form and locally
+unique; equilibria of other forms are not excluded (Remark~\ref{rem:notproved}). The numerical search is
+evidence only.
+\item \emph{Markov equilibria.} Strategies depend on current income and debt only. Equilibria that depend on more
+of the history are not studied.
+\item \emph{Ties.} The results use the convention that an indifferent borrower repays. At the issued faces this
+is forced; at the unissued face $h$ it is a convention (Remark~\ref{rem:ties}).
+\item \emph{The rectangle.} Outside $\mathcal B$ the five equations can still be solved numerically, but for
+smaller losses or faster re-entry the first-order condition for the issue at zero debt has its root above $m$
+(for example at $d=0.004$ and $\rho\ge0.235$, and at $d=0.005$ and $\rho\ge0.3$), so the issue at zero debt is
+the corner $m$. This case is not covered by our programs, and the other conditions of
+Proposition~\ref{prop:verify} are not examined outside $\mathcal B$.
+\item \emph{Size of debt.} With proportional exclusion losses of $0.1$ and about $0.5$ percent, debt limits are
+about $2$ percent of income. The economy is an example built to be computable exactly; it is not a calibration,
+and its default frequencies and spreads are not evidence about any country.
+\item \emph{Welfare.} The comparisons are between stationary equilibria at different parameters; they are not
+the welfare effects of a reform along a transition. Welfare is the borrower's lifetime utility; lenders earn zero
+expected profit and their welfare is not otherwise counted.
+\item \emph{Computation.} The proofs rely on programs. All decisions use interval arithmetic with outward
+rounding; floating-point numbers enter only as centres and preconditioners, which do not affect validity. The
+search of Section~\ref{sec:search} and the tables of values are floating-point computations.
+\end{itemize}
+
+\section{How this work was carried out}\label{sec:how}
+The modeling work in this paper was carried out by the author with the use of two AI systems, Astra 6.3 (OpenAI)
+and Claude Fable 5.2 (Anthropic), under the author's direction and step-by-step guidance. The author chose the
+problem, directed the work at each stage, decided which results to pursue and set the standards of
+verification. Under that direction the AI systems were used to derive and check the proofs, to write the
+programs, to run the computations and to draft the text. The author has read the statements of the results and
+followed the overall structure of the proofs, but has not checked every argument line by line. The line-by-line
+verification was delegated to a second AI system, Claude Fable 5.2, which checked the arguments separately and
+corrected them where needed. The author is responsible for the content and for any errors. The results have not
+yet been peer reviewed.
+
+\paragraph{Status of the claims:} Lemmas~\ref{lem:cutoff}--\ref{lem:apriori} and
+Proposition~\ref{prop:system} are proved in the appendix by hand. Theorems~\ref{thm:main}
+and~\ref{thm:welfare} are computer-assisted: their proofs reduce them to finitely many inequalities between
+interval enclosures, which the programs check with outward rounding. Tables~\ref{tab:eq}, \ref{tab:mu}
+and~\ref{tab:dstar}, Figure~\ref{fig:vshape}, the values in Appendix~\ref{app:centre} and every number marked as
+a floating-point value are computed, not proved; so are the search of Section~\ref{sec:search} and the statement
+about parameters outside the rectangle in Section~\ref{sec:limits}. The proofs of the theorems depend on the
+correctness of the programs and of the interval library they use.
+
+\paragraph{Limits:} see Section~\ref{sec:limits}. In particular, uniqueness among equilibria that are not of
+canonical form is not proved.
+
+\paragraph{Programs and saved outputs:} The programs are in Python 3.11 with numpy, scipy and mpmath. The program
+\texttt{verify\_equilibrium.py} proves Theorem~\ref{thm:main}(i) and (iii) and Theorem~\ref{thm:welfare} (two to three
+minutes); \texttt{chart\_unique.py} proves Theorem~\ref{thm:main}(ii) (about six minutes);
+\texttt{search\_rivals.py} runs the search of Section~\ref{sec:search} (about twenty minutes);
+\texttt{stationary.py} encloses the stationary distribution; \texttt{illustrate.py}, \texttt{legacy\_table.py},
+\texttt{figure\_data.py} and \texttt{explore.py} compute the floating-point values of the tables, the figure and
+the appendices (about a minute each or less). Each program was run twice with the same output; the outputs
+are saved with the programs, and a file in the program folder lists, for each program, the command, the run
+time and the statement it supports.
+
+\appendix
+\section{Proofs of the lemmas}\label{app:lemmas}
+\begin{proof}[Proof of Lemma~\ref{lem:cutoff}]
+Let $(r,a)$ be receipts and face of an optimal (or $\varepsilon$-optimal) issue at $b$. At $b'<b$ the same issue
+is feasible and gives utility larger by $u(y_i-b'+r)-u(y_i-b+r)>0$, so $\mathcal R_i(b')>\mathcal R_i(b)$. For
+continuity, the same comparison gives $0\le\mathcal R_i(b')-\mathcal R_i(b)\le u(y_i-b'+r)-u(y_i-b+r)$ with $r$
+the receipts at $b$, which tends to $0$ as $b'\to b$ wherever consumption at $b$ is bounded away from zero; near a
+point where $\mathcal R_i$ is finite, this holds because an issue with consumption near zero gives utility near
+$-\infty$ and is not optimal. At $b=0$, issuing $a=0$ gives $\mathcal R_i(0)\ge u(y_i)+\beta\sum_jP_{ij}V_j(0)$,
+while $D_i=U_i+\beta\sum_jP_{ij}[(1-\rho)D_j+\rho V_j(0)]$; since $u(y_i)>U_i$ and $V_j(0)\ge D_j$,
+$\mathcal R_i(0)>D_i$. As $\mathcal R_i$ is strictly decreasing and continuous, the set where repayment is optimal
+is an interval with left end $0$ and right end $x_i>0$. For the bound, let $X=\max_jx_j$ and let $b<X$ be close
+to $X$ in a state $k$ with $x_k=X$. Faces above $X$ have price zero and a face $a\le X$ gives receipts at most
+$X/R$, so repaying at $b$ requires $y_k-b+X/R>0$; letting $b\to X$ gives $X(1-1/R)\le y_k\le y_H$. The price
+formula follows from Definition~\ref{def:eq}(iii) since $\pi_j(a)=1$ for $a<x_j$ and $0$ for $a>x_j$.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:nosave}]
+Let $V^+$ be the equilibrium value on $b\ge0$, and define $S_i(b)=V^+_i(b)$ for $b\ge0$ and
+$S_i(b)=V^+_i(0)-k_ib$ for $b<0$. We show that $(S,D)$ is a supersolution of the Bellman equation on all of
+$\mathbb R$: for every state, inherited face and issue, the payoff computed with $S$ as continuation does not
+exceed $S$. (a) $b\ge0$, $a<0$: by concavity
+$u(y_i-b+a/R)\le u(y_i-b)+u'(y_i-b)\,a/R\le u(y_i-b)+k_ia/R$ because $a<0$ and $u'(y_i-b)\ge k_i$; and
+$\beta\sum_jP_{ij}S_j(a)=\beta\sum_jP_{ij}[V^+_j(0)-k_ja]$. The sum is at most
+$u(y_i-b)+\beta\sum_jP_{ij}V_j^+(0)+a\,(k_i/R-\beta\sum_jP_{ij}k_j)$, which is strictly less than the payoff of
+$a=0$ because $a<0$ and the bracket is positive. (b) $b<0$, $a<0$: the tangent at $y_i$ gives
+$u(y_i-b+a/R)\le u(y_i)+k_i(-b+a/R)$, and the payoff is at most
+$u(y_i)+\beta\sum_jP_{ij}V^+_j(0)-k_ib+a(k_i/R-\beta\sum_jP_{ij}k_j)\le V_i^+(0)-k_ib=S_i(b)$. (c) $b<0$,
+$a\ge0$: $u(y_i-b+q_i(a)a)\le u(y_i+q_i(a)a)-k_ib$ since $u'\le k_i$ above $y_i$, and the issue $a$ is feasible at
+$b=0$, so the payoff is at most $V_i^+(0)-k_ib$. Default gives $D_i\le S_i(b)$ in every case. Since $S$ is bounded
+below, iterating the inequality along any feasible plan shows that no plan gives more than $S$; in particular the
+equilibrium value equals $S$ on $b\ge0$, and by (a) every $a<0$ is strictly worse than $a=0$ at $b\ge0$.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:receipts}]
+Let $(r,g)$ and $(r',g')$ be receipts and discounted continuation of optimal issues at $b<b'$. Optimality gives
+$u(y-b+r)+g\ge u(y-b+r')+g'$ and $u(y-b'+r')+g'\ge u(y-b'+r)+g$. Adding,
+$u(y-b+r)-u(y-b'+r)\ge u(y-b+r')-u(y-b'+r')$. The function $z\mapsto u(y-b+z)-u(y-b'+z)$ is strictly decreasing
+because $u$ is strictly concave, so $r\le r'$.
+\end{proof}
+
+\section{The equations of the canonical form}\label{app:system}
+\begin{proof}[Proof of Proposition~\ref{prop:system}]
+Write the Bellman equation in terms of $K=V-D$. Using \eqref{eq:D},
+\[
+\mathcal R_i(b)-D_i=\sup_a\Big\{u(y_i-b+q_i(a)a)-U_i+\beta\sum_jP_{ij}K_j(a)\Big\}-\beta\rho\sum_jP_{ij}K_j(0).
+\]
+In state $j\in\{M,H\}$ and at $b\in[l,x_j]$ the borrower issues $m$ by (C3), so $\mathcal R_j(b)=u(c_j-b)+$ a
+term that does not depend on $b$; at $b=x_j$, $\mathcal R_j=D_j$ by Lemma~\ref{lem:cutoff} and continuity. This
+gives \eqref{eq:K} for $j\in\{M,H\}$, and the same argument with (C2) gives it for $L$. At $b=x_i$ the
+expression above vanishes; with the issues of (C2)--(C3), the facts $K_L(a)=0$ for $a\ge l$ and $K_M(m)=0$, and
+prices $1/R$ for $l$ and $q_i$ for $m$, this is \eqref{eq:EL}--\eqref{eq:EH}. Subtracting the expression at $b=x_i$
+from the one at $b=0$, where state $i\in\{M,H\}$ issues $w_i$, gives
+\[
+K_i(0)=u(y_i+q_iw_i)-u(c_i-x_i)+\beta\sum_{j\in\{M,H\}}P_{ij}\big[K_j(w_i)-K_j(m)\big],
+\]
+and \eqref{eq:K} turns this into \eqref{eq:K0}. Finally, on the tier $(l,m]$ the objective at zero debt is
+$u(y_i+q_ia)+\beta\sum_{j\in\{M,H\}}P_{ij}K_j(a)$ plus a constant; it is strictly concave in $a$ because $u$ and
+$a\mapsto-1/(c_j-a)$ are strictly concave. Its maximum over $(l,m]$ is either interior, where \eqref{eq:FOC} holds,
+or at $m$, where the derivative is nonnegative. Equation~\eqref{eq:Dsol} is \eqref{eq:D} with $V(0)=D+K(0)$.
+\end{proof}
+
+\section{The proof of Theorem~\ref{thm:main}}\label{app:proof}
+\subsection{Step 1: enclosure of the solution}
+For a cell $C$ of $\mathcal B$ let $\hat X$ be a floating-point solution at the centre of $C$ and $A$ a
+floating-point approximation of the inverse Jacobian there. Let $T=\hat X+[-r,r]^5$ with $r=3\times10^{-4}$ and
+define
+\[
+\mathcal K(T)=\hat X-A\,F(\hat X;C)+\big(I-A\,J(T;C)\big)(T-\hat X),
+\]
+where $F$ is the left side of \eqref{eq:EL}--\eqref{eq:FOC}, $F(\hat X;C)$ is its interval enclosure for
+$(\rho,d)\in C$, and $J(T;C)$ an interval enclosure of its Jacobian on $T\times C$, obtained by forward
+differentiation in interval arithmetic. If $\mathcal K(T)$ lies in the interior of $T$, then for every
+$(\rho,d)\in C$ the equations have exactly one solution in $T$, and it lies in $\mathcal K(T)$~\cite{Krawczyk,Neumaier}. The test succeeds in all $256$ cells, with $\|I-AJ\|_\infty<0.05$. The enclosure is
+then sharpened by three further Krawczyk steps, in which the Jacobian is enclosed on the hull of the
+current box and $\hat X$, so that each step is valid whether or not $\hat X$ lies in the box.
+
+\subsection{Step 2: the inequalities that verify optimality}
+\begin{proposition}\label{prop:verify}
+Let $X=(l,m,h,w_M,w_H)$ solve the equations of Proposition~\ref{prop:system} with $w_M,w_H<m$, and suppose
+\begin{enumerate}
+\item[(V1)] $0<l<w_i<m<h$ for $i=M,H$, and $c_i-x_i>0$ for all $i$;
+\item[(V2)] $q_iw_i>l/R$ for $i=M,H$;
+\item[(V3)] $S_i(m,l)=q_i/(y_i-l+q_im)^2-\beta\sum_{j\in\{M,H\}}P_{ij}/(c_j-m)^2>0$ for $i=M,H$;
+\item[(V4)] for every state $i$, $\dfrac{1/R}{(y_i+l/R)^2}>\beta\sum_kP_{ik}\big/(y_k-l+\underline r_k)^2$, with
+$\underline r_L=l/R$ and $\underline r_k=q_kw_k$ for $k=M,H$;
+\item[(V5)] $(1-P_{LL})m<l$ and $P_{LH}h<l$;
+\item[(V6)] $P_{MH}h<(1-P_{ML})m$;
+\item[(V7)] for $i=M,H$:
+$\dfrac{q_iw_i-l/R}{(y_i+l/R)(y_i+q_iw_i)}-\beta\sum_{j\in\{M,H\}}P_{ij}\dfrac{w_i-l}{(c_j-l)(c_j-w_i)}>0$;
+\item[(V8)] for every $a\in(m,h]$ and $b\in[0,h]$:
+$u(y_H-b+P_{HH}a/R)-u(y_H-b+q_Hm)<\beta P_{HH}\big[K_H(m)-K_H(a)\big]$;
+\item[(V9)] $k_i/R>\beta\sum_jP_{ij}k_j$ for every $i$.
+\end{enumerate}
+Then the canonical policies with prices $1/R$ on $(-\infty,l]$, $q_i$ on $(l,m]$, $P_{iH}/R$ on $(m,h]$ and $0$
+above $h$ form an equilibrium.
+\end{proposition}
+
+\begin{proof}
+Define $V$, $D$ by the canonical policies: \eqref{eq:K}, \eqref{eq:K0}, \eqref{eq:Dsol}, and for $j\in\{M,H\}$ and
+$b\in[0,l)$, $K_j(b)$ equal to the maximum over $a\in(l,m]$ of the concave tier objective. We check that no
+one-period deviation is profitable; then $V$ solves the Bellman equation for these prices and the policies attain
+its maximum. Since $u<0$, $V\le0$, and since $V_i(b)\ge D_i$ for every $b$, $V$ is bounded below by $\min_iD_i$.
+Iterating the Bellman inequality $T$ times along any feasible plan bounds the plan's payoff over the first $T$
+periods plus $\beta^T$ times an expected value of $V$ by $V$; as $T\to\infty$ the last term tends to zero
+because $V$ is bounded. Hence no plan gives more than $V$, and the canonical policies, for which the same
+iteration holds with equality, give exactly $V$.
+
+\emph{Issues within the tier $(l,m]$.} For $i\in\{M,H\}$ the tier objective is strictly concave
+(Appendix~\ref{app:system}); its derivative at $a=m$ is $S_i(m,b)$, which increases with $b$. By (V3) it is positive
+for $b\ge l$, so the tier optimum is $m$ for $b\ge l$; at $b=0$ it is $w_i$ by \eqref{eq:FOC}. The tier optimum
+increases with $b$, so at every $b\ge0$ its receipts are at least $q_iw_i$.
+
+\emph{The safe tier $[0,l]$.} The payoff of a safe face $a$ is
+$u(y_i-b+a/R)+\beta\sum_kP_{ik}V_k(a)$. For $a<a'\le l$, $u(y_i-b+a'/R)-u(y_i-b+a/R)\ge(a'-a)R^{-1}/(y_i+l/R)^2$
+for $b\ge0$. For the continuation, let $r$ be the receipts of the issue chosen in state $k$ at inherited face $a$;
+they are at least $\underline r_k$ (for $L$ the issue is $l$; for $M$ and $H$ the tier optimum, whose receipts are
+at least $q_kw_k$). The same issue is feasible at $a'$, so
+$V_k(a)-V_k(a')\le u(y_k-a+r)-u(y_k-a'+r)\le(a'-a)/(y_k-l+\underline r_k)^2$. Condition (V4) makes the payoff strictly increasing in $a$, so $l$
+is the best safe face for every state and every $b\ge0$. For $L$ this is the canonical issue. For
+$i\in\{M,H\}$, the difference between the payoff of $w_i$ and that of $l$ is
+$[u(y_i-b+q_iw_i)-u(y_i-b+l/R)]+\beta\sum_{j}P_{ij}[K_j(w_i)-K_j(l)]$. By (V2) the first bracket increases
+with $b$, so the difference is smallest at $b=0$, where it equals the left side of (V7); the tier optimum is at
+least as good as $w_i$. Hence the high states never choose a safe face.
+
+\emph{The tier $(m,h]$.} These faces are repaid only in $H$. For $L$ and $M$ they give lower receipts than $l$,
+respectively $m$, by (V5)--(V6), and a lower continuation value because the access premium decreases with the
+face; so they are dominated. For $H$, compare face $a\in(m,h]$ with $m$: the receipts are $P_{HH}a/R$ against
+$q_Hm$, and the continuation differs by $\beta P_{HH}[K_H(a)-K_H(m)]$ since $K_M(a)=K_M(m)=0$ and $K_L=0$ on
+both. Condition (V8) says that $m$ is strictly better.
+
+\emph{Other faces.} For $L$, risky faces in $(l,m]$ give receipts below $l/R$ by (V5) and a lower continuation
+value, so they are dominated by $l$. Faces above $h$ have price zero and are dominated by $a=0$. Negative faces
+are dominated by $a=0$ by the argument of Lemma~\ref{lem:nosave}, whose condition is (V9); that argument uses
+only the value on $b\ge0$ and its Bellman equation for nonnegative issues, which the steps above establish.
+
+\emph{Default.} The repayment value is strictly decreasing and equals $D_i$ at $x_i$ by construction, so the
+default rule is optimal. Prices are fair: a face in $(l,m]$ is repaid exactly in $M$ and $H$ (in $L$ the debt
+exceeds $l$), and so on. Ties at $l$ and $m$ are resolved by repayment, which the prices reflect.
+\end{proof}
+
+In the program, (V1)--(V6) and (V9) are checked directly on the enclosures (V9 in exact rational arithmetic).
+Condition (V7) has a small margin and its left side is stationary in $w_i$ at the solution; it is enclosed in the
+mean-value form $g(\hat X)+\nabla g(G)\,(\mathcal K(T)-\hat X)$, where $G$ is the hull of $\mathcal K(T)$ and $\hat X$. For (V8), write $a=m+t(h-m)$,
+$t\in(0,1]$, and the receipt difference as $m(P_{HH}/R-q_H)+t(h-m)P_{HH}/R$; the left side of (V8) is largest at
+$b=h$ when that difference is positive and at $b=0$ when it is negative, and the program takes the larger of
+the two on each of $64$ subintervals of $t$, using \eqref{eq:K} for $K_H$. Table~\ref{tab:margins} gives the
+smallest lower bounds over all cells.
+
+\begin{table}[t]
+\centering
+\caption{Smallest lower bound, over all $256$ cells, of the quantity that must be positive.}\label{tab:margins}
+\small
+\begin{tabular}{llr}
+\toprule
+Condition & quantity & smallest lower bound\\
+\midrule
+(V1) & $h-m$ & $1.31\times10^{-3}$\\
+(V1) & $m-w_M$, $m-w_H$ & $9.8\times10^{-4}$, $1.66\times10^{-3}$\\
+(V2) & $q_iw_i-l/R$ & $1.16\times10^{-2}$\\
+(V3) & $S_M(m,l)$, $S_H(m,l)$ & $3.88\times10^{-3}$, $1.77\times10^{-3}$\\
+(V4) & safe-tier slope, $i=L,M,H$ & $0.0202$, $0.0338$, $0.0319$\\
+(V5) & $l-(1-P_{LL})m$, $l-P_{LH}h$ & $5.05\times10^{-3}$, $5.72\times10^{-3}$\\
+(V6) & $(1-P_{ML})m-P_{MH}h$ & $1.78\times10^{-2}$\\
+(V7) & $i=M$, $i=H$ & $5.40\times10^{-5}$, $1.73\times10^{-4}$\\
+(V8) & minus the largest left side minus right side & $6.28\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Step 3: no other solution of canonical form}
+\begin{lemma}\label{lem:apriori}
+In every equilibrium of canonical form, $h\le y_H+q_Hm-(1-\theta)/\kappa$, where $\theta=\beta(1-\rho)P_{HH}$ and
+$\kappa=-U_H-\theta/y_H>0$.
+\end{lemma}
+\begin{proof}
+Equation \eqref{eq:EH} gives $1/(c_H-h)=-U_H+\beta P_{HH}K_H(m)-\beta\rho\sum_jP_{Hj}K_j(0)$, with $c_H-h>0$
+because consumption is positive at the debt limit. All $K_j(0)\ge0$, and $K_H(0)\ge K_H(m)$ because the value
+decreases with debt; hence $1/(c_H-h)\le-U_H+\theta K_H(m)$. With $K_H(m)=1/(c_H-h)-1/(c_H-m)$ this reads
+$(1-\theta)/(c_H-h)\le-U_H-\theta/(c_H-m)$. Since $c_H-m=y_H-(1-q_H)m\le y_H$, the right side is at most
+$\kappa$, and $\kappa>0$ on $\mathcal B$. Hence
+$c_H-h\ge(1-\theta)/\kappa$.
+\end{proof}
+Since $h>m$, the lemma bounds $m$ by the root $M_0$ of $m=y_H+q_Hm-(1-\theta)/\kappa$; the program computes
+$M_0<1.04$ on $\mathcal B$. In each of $4\times4$ cells, branch and bound starts from $[0,M_0]^3$. On a box of
+$(l,m,h)$ it encloses $w_i=\min\{r_i(m),m\}$, where $r_i(m)$ is the root of the first-order condition (decreasing in
+$w$ and increasing in $m$, so the enclosure is $[r_i(\underline m),r_i(\overline m)]$), discards the box if it
+violates $l<m<h$ or Lemma~\ref{lem:apriori}, or if $w_i\le l$ (the zero-debt issue must lie in $(l,m]$), or if the
+enclosure of one of \eqref{eq:EL}--\eqref{eq:EH} excludes zero, and otherwise bisects it. On boxes of width below
+$0.02$ the natural enclosure is intersected with the mean-value form in the five variables. A box is kept only if
+it lies inside a box $T$ of half-width $3\times10^{-4}$ on which the Krawczyk test of Step~1, run for the whole
+cell, succeeds. The search ends with every kept box inside $T$, where the solution is unique.
+
+\section{Comparative statics}\label{app:welfare}
+Differentiating $F(X;\rho,d)=0$ gives $J\,X_\theta=-F_\theta$ for $\theta\in\{\rho,d\}$. On the enclosure of $X$,
+$X_\theta$ is enclosed as the fixed point of $Z\mapsto-AF_\theta+(I-AJ)Z$, which is a contraction because
+$\|I-AJ\|_\infty<1$. The derivatives of $K(0)$, $D$ and $V(0)$ follow from \eqref{eq:K0} and \eqref{eq:Dsol} by forward
+differentiation; $(I-\beta P)^{-1}$ is computed exactly. For part (e), the repayment value at a fixed inherited
+face $b\in[l,x_i]$ is $D_i+1/(c_i-x_i)-1/(c_i-b)$; its derivative with respect to $d$ is enclosed with $b$ ranging
+over $[l,x_i]$, and is positive (Table~\ref{tab:deriv}). For the stationary distribution, the $18\times18$ linear
+system $\mu=\mu Q(\rho)$, $\sum_s\mu(s)=1$, is enclosed for $\rho$ in each cell by the same Krawczyk-type iteration;
+$\partial W/\partial d=\sum_s\mu(s)\,\partial\,\mathrm{val}(s)/\partial d$ because $\mu$ does not depend on $d$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:welfare}(e)]
+For $d<d^*$, $x_i(d)<b$ by (a), so the borrower defaults and $V_i(b)=D_i$, strictly decreasing by (c). For
+$d>d^*$, $b<x_i(d)$ and $b>x_i(0.0049,\rho)>l$, so $V_i(b)=D_i+K_i(b)$ with $K_i$ from \eqref{eq:K}; its derivative
+is positive by Table~\ref{tab:deriv}. At $d^*$ both expressions equal $D_i$, so $V_i(b)$ is continuous. The
+formulas for the derivatives of $d^*$ follow from the implicit function theorem applied to $x_i(d^*,\rho)=b$.
+\end{proof}
+
+\section{The equilibrium at the centre of the rectangle}\label{app:centre}
+This appendix reports the equilibrium at $(\rho,d)=(0.235,0.005)$ in floating-point values, to make the
+objects of Section~\ref{sec:structure} concrete. The debt limits are $l=0.006078$, $m=0.020371$ and
+$h=0.021857$, and the issues at zero debt are $w_M=0.018951$ and $w_H=0.018276$.
+
+\paragraph{Prices.} A face up to $l$ is safe and sells at $1/R=0.983284$. A face in $(l,m]$ is repaid in $M$ and
+$H$; it sells at $q_M=0.949455$ when issued in $M$ and at $q_H=0.975792$ when issued in $H$. A face in $(m,h]$
+is repaid only in $H$ and would sell at $P_{HH}/R=0.926160$ when issued in $H$; it is not issued. Larger faces
+sell at zero.
+
+\paragraph{Values.} The access premia at zero debt are $K(0)=(0.005642,\ 0.017660,\ 0.018441)$; the exclusion
+values are $D=(-20.304579,\ -20.042612,\ -19.909549)$, and $V(0)=D+K(0)$. In consumption terms the premia are
+small: at the marginal utility of current income, $K_M(0)$ is worth about $0.020$ units of one period's
+consumption, about $1.9$ percent of income in a single period. This is the welfare at stake in market access
+for a borrower with no debt, and it is the scale against which the welfare effects of Section~\ref{sec:welfare}
+should be read.
+
+\paragraph{Consumption.} A borrower with zero debt consumes $y_L+l/R=1.040976$ in $L$, $y_M+q_Mw_M=1.082993$ in
+$M$ and $y_H+q_Hw_H=1.097833$ in $H$. At its debt limit, just before it is indifferent between repaying and
+defaulting, it consumes $1.034898$, $1.063970$ and $1.078020$: slightly less than income, because it repays more
+than it raises. Since $\beta R<1$, a borrower in good standing keeps its debt at the top of the cheapest tier
+open to it: $l$ in $L$ and $m$ in $M$ and $H$.
+
+\section{The stationary distribution and the threshold loss}\label{app:tables}
+Table~\ref{tab:mu} gives the stationary distribution over the $18$ categories at $\rho=0.235$. It is enclosed
+rigorously for every $\rho$ in each of the $16$ cells of $[0.23,0.24]$; the table shows floating-point values.
+The face carried in each category is the one issued in the previous period. Categories with the faces $w_M$ or
+$w_H$ have small mass because a borrower issues them only in the period after re-entry.
+
+\begin{table}[ht]
+\centering
+\caption{Stationary distribution at $\rho=0.235$ (floating-point values, percent of all borrowers).}\label{tab:mu}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+State & excluded & face $0$ & face $l$ & face $w_M$ & face $w_H$ & face $m$\\
+\midrule
+$L$ & 3.845 & 1.181 & 26.925 & 0.005 & 0.000 & 1.377\\
+$M$ & 0.481 & 0.148 & 0.967 & 0.135 & 0.003 & 31.599\\
+$H$ & 0.176 & 0.054 & 0.214 & 0.007 & 0.051 & 32.832\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{0.92\textwidth}{\footnotesize Borrowers in state $L$ with faces $w_M$, $w_H$ or $m$ default in the current
+period; their mass, $1.38$ percent of all borrowers, is the share of borrowers who default in a period. The entry $0.000$ for state $L$ and face $w_H$ is $0.0004$ percent.}
+\end{table}
+
+Table~\ref{tab:dstar} gives the threshold loss $d^*(b,\rho)$ of Theorem~\ref{thm:welfare}(e) for some inherited
+faces. Reading along a row, a larger inherited debt needs a larger loss to be repaid; reading down a column, a
+higher re-entry probability needs a larger loss. The debt limits are close to linear in $d$ on the rectangle: a
+change of $d$ by $0.0001$ moves $m$ by about $0.00042$ and $h$ by about $0.00045$.
+
+\begin{table}[ht]
+\centering
+\caption{Threshold loss $d^*(b,\rho)$ (floating-point values; a dash means that $b$ is not between the debt
+limits at $d=0.0049$ and $d=0.0051$).}\label{tab:dstar}
+\small
+\begin{tabular}{lcccc@{\qquad}cccc}
+\toprule
+ & \multicolumn{4}{c}{State $M$, face $b$} & \multicolumn{4}{c}{State $H$, face $b$}\\
+$\rho$ & 0.0200 & 0.0202 & 0.0204 & 0.0206 & 0.0215 & 0.0218 & 0.0221 & 0.0224\\
+\midrule
+0.2300 & -- & -- & 0.004920 & 0.004967 & -- & -- & 0.004962 & 0.005028\\
+0.2325 & -- & 0.004916 & 0.004964 & 0.005011 & -- & 0.004941 & 0.005008 & 0.005075\\
+0.2350 & 0.004911 & 0.004959 & 0.005007 & 0.005055 & 0.004920 & 0.004987 & 0.005055 & --\\
+0.2375 & 0.004954 & 0.005002 & 0.005050 & 0.005099 & 0.004965 & 0.005033 & -- & --\\
+0.2400 & 0.004996 & 0.005045 & 0.005094 & -- & 0.005010 & 0.005079 & -- & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Computational details}\label{app:comp}
+\paragraph{Arithmetic.} The primitives $y$, $\beta$, $R$, $\delta_L$ and the entries of $P$ are rational numbers
+and are stored exactly. All quantities that enter a decision are computed in interval arithmetic with outward
+rounding at a precision of $113$ bits, with the parameters $\rho$ and $d$ entered as intervals that cover a whole
+cell. Derivatives are computed by forward automatic differentiation in which every value and every partial
+derivative is an interval. The inverse $(I-\beta P)^{-1}$ and the conditions of Lemma~\ref{lem:nosave} are
+computed in exact rational arithmetic.
+
+\paragraph{Where floating point enters.} Centres of boxes, the preconditioning matrices $A$ and the starting
+values of iterations are computed in floating point. They affect whether a test succeeds and how tight an
+enclosure is, but not the validity of a successful test: the Krawczyk test is valid for any centre and any
+matrix $A$.
+
+\paragraph{Sizes.} The existence and local uniqueness test (Step~1) and the conditions of
+Proposition~\ref{prop:verify} (Step~2) are run on $16\times16$ cells; the largest value of $\|I-AJ\|_\infty$ over
+all cells is reported in the saved output and is below $0.05$. The branch-and-bound search (Step~3) is run on
+$4\times4$ cells; each cell needs about $1{,}400$ boxes, and the whole search about six minutes. The derivative
+enclosures of Table~\ref{tab:deriv} are the hull over the $256$ cells.
+
+\paragraph{Mean-value forms.} Two of the conditions have small margins and suffer from the dependency
+problem of interval arithmetic: (V7), whose left side is stationary at the solution, and the residuals in the
+branch-and-bound search on small boxes. For these the program encloses a function $g$ on a box $B$ also by
+$g(\hat z)+\nabla g(B)(B-\hat z)$ for the centre $\hat z$ of $B$, with $\nabla g(B)$ an interval enclosure of the
+gradient, and intersects the two enclosures.
+
+\paragraph{The numerical search.} The search of Section~\ref{sec:search} uses floating-point policy iteration on a
+grid of $200$ equally spaced faces in $[0,1.25\max_jx_j]$ to which the current limits are added; the borrower
+may issue only faces on the grid. The new limit in state $i$ is obtained by linear interpolation of
+$\mathcal R_i-D_i$ between the last grid face where it is nonnegative and the next one; if repayment is optimal on
+the whole grid, the new limit is set to $0.2$. It is not part of any proof.
+
+\begin{thebibliography}{99}
+\bibitem{AA} Aguiar, M., and M. Amador (2019). A contraction for sovereign debt models.
+\emph{Journal of Economic Theory} 183, 842--875. \url{https://doi.org/10.1016/j.jet.2019.08.005}
+
+\bibitem{Arellano} Arellano, C. (2008). Default risk and income fluctuations in emerging economies.
+\emph{American Economic Review} 98(3), 690--712. \url{https://doi.org/10.1257/aer.98.3.690}
+
+\bibitem{AR} Auclert, A., and M. Rognlie (2016). Unique equilibrium in the
+Eaton--Gersovitz model of sovereign debt. \emph{Journal of Monetary Economics} 84, 134--146.
+\url{https://doi.org/10.1016/j.jmoneco.2016.10.013}
+
+\bibitem{BV} Bloise, G., and Y. Vailakis (2024). Sovereign debt crises and low interest rates.
+\emph{Journal of International Economics} 150, 103893. \url{https://doi.org/10.1016/j.jinteco.2024.103893}
+
+\bibitem{CE} Chatterjee, S., and B. Eyigungor (2012). Maturity, indebtedness, and
+default risk. \emph{American Economic Review} 102(6), 2674--2699. \url{https://doi.org/10.1257/aer.102.6.2674}
+
+\bibitem{EG} Eaton, J., and M. Gersovitz (1981). Debt with potential repudiation:
+theoretical and empirical analysis. \emph{Review of Economic Studies} 48(2), 289--309.
+\url{https://doi.org/10.2307/2296886}
+
+\bibitem{Krawczyk} Krawczyk, R. (1969). Newton-Algorithmen zur Bestimmung von Nullstellen mit
+Fehlerschranken. \emph{Computing} 4, 187--201. \url{https://doi.org/10.1007/BF02234767}
+
+\bibitem{LW} Lorenzoni, G., and I. Werning (2019). Slow moving debt crises.
+\emph{American Economic Review} 109(9), 3229--3263. \url{https://doi.org/10.1257/aer.20141766}
+
+\bibitem{MMRW} Mateos-Planas, X., S. McCrary, J.-V. R\'ios-Rull, and A. Wicht (2026). The generalized
+Euler equation and the bankruptcy-sovereign default problem. Working paper, June 2026.
+
+\bibitem{mpmath} The mpmath development team (2023). mpmath: a Python library for
+arbitrary-precision floating-point arithmetic, version 1.3.0. \url{https://mpmath.org}
+
+\bibitem{Neumaier} Neumaier, A. (1990). \emph{Interval Methods for Systems of Equations}.
+Cambridge University Press. \url{https://doi.org/10.1017/CBO9780511526473}
+
+\bibitem{PX} Passadore, J., and J. P. Xandri (2024). Robust predictions in dynamic
+policy games. \emph{Theoretical Economics} 19(4), 1659--1700. \url{https://doi.org/10.3982/TE4489}
+\end{thebibliography}
+
+\end{document}
